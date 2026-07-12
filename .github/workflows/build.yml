@@ -1,0 +1,163 @@
+name: Build
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main, master ]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Cache Playnite SDK download
+        id: cache-playnite
+        uses: actions/cache@v4
+        with:
+          path: playnite-sdk
+          key: playnite-sdk-6.11.0
+
+      - name: Download Playnite SDK package
+        if: steps.cache-playnite.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force playnite-sdk | Out-Null
+          Invoke-WebRequest -Uri "https://www.nuget.org/api/v2/package/PlayniteSDK/6.11.0" -OutFile playnite-sdk/PlayniteSDK.nupkg
+          Copy-Item playnite-sdk/PlayniteSDK.nupkg playnite-sdk/PlayniteSDK.zip -Force
+          Expand-Archive -Path playnite-sdk/PlayniteSDK.zip -DestinationPath playnite-sdk/pkg -Force
+
+      - name: Prepare local PlayniteDir layout
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force .\playnite-local | Out-Null
+          $dll = Get-ChildItem -Path playnite-sdk -Recurse -Filter Playnite.SDK.dll | Select-Object -First 1
+          if (-not $dll) { throw "Playnite.SDK.dll not found in downloaded package" }
+          Copy-Item $dll.FullName .\playnite-local\Playnite.SDK.dll
+
+          $ns = Get-ChildItem -Path playnite-sdk -Recurse -Filter Newtonsoft.Json.dll | Select-Object -First 1
+          if (-not $ns) {
+            Invoke-WebRequest -Uri "https://www.nuget.org/api/v2/package/Newtonsoft.Json/13.0.3" -OutFile playnite-sdk/newtonsoft.nupkg
+            Copy-Item playnite-sdk/newtonsoft.nupkg playnite-sdk/newtonsoft.zip -Force
+            Expand-Archive playnite-sdk/newtonsoft.zip -DestinationPath playnite-sdk/newtonsoft -Force
+            $ns = Get-ChildItem -Path playnite-sdk/newtonsoft -Recurse -Filter Newtonsoft.Json.dll |
+              Where-Object { $_.FullName -match 'net45|netstandard2' } |
+              Select-Object -First 1
+          }
+          if (-not $ns) { throw "Newtonsoft.Json.dll not found" }
+          Copy-Item $ns.FullName .\playnite-local\Newtonsoft.Json.dll
+
+      - name: Build
+        shell: pwsh
+        run: dotnet build -c Release -p:PlayniteDir="$PWD\playnite-local"
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: SteamAccountSwitcher
+          path: |
+            bin/Release/SteamAccountSwitcher.dll
+            bin/Release/extension.yaml
+            bin/Release/icon.png
+
+  release:
+    needs: build
+    # Skip fork PRs — they cannot create releases with the default GITHUB_TOKEN.
+    if: >
+      github.event_name == 'push' ||
+      (github.event_name == 'pull_request' &&
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: SteamAccountSwitcher
+          path: package
+
+      - name: Resolve release metadata
+        id: meta
+        shell: pwsh
+        run: |
+          $sha = $env:GITHUB_SHA.Substring(0, 7)
+          $extVersion = "0.0.0"
+          if (Test-Path package/extension.yaml) {
+            $line = Select-String -Path package/extension.yaml -Pattern '^Version:\s*(.+)$' | Select-Object -First 1
+            if ($line) { $extVersion = $line.Matches.Groups[1].Value.Trim() }
+          }
+
+          if ($env:GITHUB_REF -like 'refs/tags/v*') {
+            $tag = $env:GITHUB_REF_NAME
+            $name = "Release $tag"
+            $prerelease = "false"
+            $makeLatest = "true"
+          }
+          elseif ($env:GITHUB_EVENT_NAME -eq 'pull_request') {
+            $pr = $env:PR_NUMBER
+            $tag = "pr-$pr-$sha"
+            $name = "PR #$pr ($sha)"
+            $prerelease = "true"
+            $makeLatest = "false"
+          }
+          else {
+            # Branch push (main/master)
+            $branch = $env:GITHUB_REF_NAME
+            $tag = "build-$branch-$sha"
+            $name = "Build $branch $extVersion ($sha)"
+            $prerelease = "true"
+            $makeLatest = "false"
+          }
+
+          # GitHub tag names cannot contain invalid chars
+          $tag = $tag -replace '[^A-Za-z0-9._-]', '-'
+
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "name=$name" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "prerelease=$prerelease" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "make_latest=$makeLatest" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "ext_version=$extVersion" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+
+      - name: Create package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          $ver = "${{ steps.meta.outputs.ext_version }}"
+          $zipName = "SteamAccountSwitcher_$ver.zip"
+          $pextName = "SteamAccountSwitcher_$ver.pext"
+          Compress-Archive -Path package\* -DestinationPath "dist/$zipName" -Force
+          Copy-Item "dist/$zipName" "dist/$pextName" -Force
+          # Also keep stable filenames for convenience
+          Copy-Item "dist/$zipName" dist/SteamAccountSwitcher.zip -Force
+          Copy-Item "dist/$pextName" dist/SteamAccountSwitcher.pext -Force
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: ${{ steps.meta.outputs.name }}
+          prerelease: ${{ steps.meta.outputs.prerelease == 'true' }}
+          make_latest: ${{ steps.meta.outputs.make_latest }}
+          generate_release_notes: true
+          files: |
+            dist/SteamAccountSwitcher.pext
+            dist/SteamAccountSwitcher.zip
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

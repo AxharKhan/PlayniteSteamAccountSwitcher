@@ -1,0 +1,58 @@
+name: Bug report
+description: Report a problem with Steam Account Switcher
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for filing a bug. **Do not paste Steam API keys, passwords, or 2FA codes.**
+  - type: input
+    id: playnite-version
+    attributes:
+      label: Playnite version
+      placeholder: e.g. 10.x
+    validations:
+      required: true
+  - type: input
+    id: extension-version
+    attributes:
+      label: Extension version
+      placeholder: e.g. 1.0.0
+    validations:
+      required: true
+  - type: textarea
+    id: setup
+    attributes:
+      label: Account setup
+      description: How are Steam accounts configured in Playnite? (main auth / secondary API key, etc.)
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: input
+    id: diagnostics
+    attributes:
+      label: Playnite diagnostics ID
+      description: Help → Create diagnostics package
+  - type: checkboxes
+    id: verbose
+    attributes:
+      label: Logging
+      options:
+        - label: Verbose logging was enabled in extension settings
