@@ -119,7 +119,7 @@ jobs:
             # Branch push (main/master)
             $branch = $env:GITHUB_REF_NAME
             $tag = "build-$branch-$sha"
-            $name = "Build $branch $extVersion ($sha)"
+            $name = "v$extVersion"
             $prerelease = "true"
             $makeLatest = "false"
           }
