@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.9] - 2026-07-12
+
+### Fixed
+- Extension failed to load when installed from the GitHub Actions build (`FileNotFoundException` for `Newtonsoft.Json, Version=13.0.0.0`). The CI build compiled against a different Newtonsoft.Json version than Playnite ships; `Newtonsoft.Json.dll` is now bundled inside the package so it always resolves.
+
 ## [1.0.7] - 2026-07-12
 
 ### Fixed

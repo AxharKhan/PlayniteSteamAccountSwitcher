@@ -26,7 +26,7 @@
     </Reference>
     <Reference Include="Newtonsoft.Json">
       <HintPath>$(PlayniteDir)\Newtonsoft.Json.dll</HintPath>
-      <Private>false</Private>
+      <Private>true</Private>
     </Reference>
   </ItemGroup>
 

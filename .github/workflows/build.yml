@@ -65,6 +65,7 @@ jobs:
           name: SteamAccountSwitcher
           path: |
             bin/Release/SteamAccountSwitcher.dll
+            bin/Release/Newtonsoft.Json.dll
             bin/Release/extension.yaml
             bin/Release/icon.png
 
