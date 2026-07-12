@@ -134,10 +134,6 @@ For best results paste keys as:
 
 Logs: Playnite → **Help → Open log directory** (`extensions.log` / `playnite.log`). Enable verbose logging in the extension settings when filing a bug, and include a Playnite diagnostics ID.
 
-## Submitting to the Playnite addon database (optional)
-
-To appear in Playnite’s in-app addon browser, publish a release `.pext`, then submit an addon manifest to the [Playnite addon metadata repository](https://github.com/JosefNemec/PlayniteAddonDatabase) following their contribution guide. Use the stable AddonId from `extension.yaml`: `SteamAccountSwitcher_AxharKhan`.
-
 ## License
 
 [MIT](LICENSE)
