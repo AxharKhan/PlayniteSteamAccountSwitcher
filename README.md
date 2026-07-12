@@ -1,6 +1,6 @@
 # Steam Account Switcher for Playnite
 
-A Playnite extension that links each Steam game to a Steam account, then makes sure the right account is logged in before the game starts.
+A Playnite extension that links each Steam game to a Steam account, then makes sure the right account is logged in before the game starts. (Mostly vibe coded.)
 
 Works in **Desktop** and **Fullscreen** mode.
 
@@ -28,15 +28,15 @@ Works in **Desktop** and **Fullscreen** mode.
 
 ### From a release `.pext` (recommended)
 
-1. Download the latest `.pext` from [Releases](https://github.com/AxharKhan/PlayNiteSteamAccountSwitcher/releases)
+1. Download the latest `.pext` from [Releases](https://github.com/AxharKhan/PlayniteSteamAccountSwitcher/releases)
 2. Drag the file onto the Playnite window, or use **Add-ons → Install from file**
 3. Restart Playnite
 
 ### From source (developers)
 
 ```powershell
-git clone https://github.com/AxharKhan/PlayNiteSteamAccountSwitcher.git
-cd PlayNiteSteamAccountSwitcher
+git clone https://github.com/AxharKhan/PlayniteSteamAccountSwitcher.git
+cd PlayniteSteamAccountSwitcher
 dotnet build -c Release
 ```
 

@@ -14,7 +14,7 @@ dotnet build -c Release
 
 4. In Playnite: **Settings → For developers → External extensions** → add:
 
-`D:\path\to\PlayNiteSteamAccountSwitcher\bin\Release`
+`D:\path\to\PlayniteSteamAccountSwitcher\bin\Release`
 
 5. Restart Playnite.
 
