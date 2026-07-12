@@ -2,10 +2,7 @@ name: Build
 
 on:
   push:
-    branches: [ main, master ]
     tags: [ 'v*' ]
-  pull_request:
-    branches: [ main, master ]
 
 permissions:
   contents: write
@@ -73,11 +70,6 @@ jobs:
 
   release:
     needs: build
-    # Skip fork PRs — they cannot create releases with the default GITHUB_TOKEN.
-    if: >
-      github.event_name == 'push' ||
-      (github.event_name == 'pull_request' &&
-       github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: windows-latest
     permissions:
       contents: write
@@ -95,45 +87,17 @@ jobs:
         id: meta
         shell: pwsh
         run: |
-          $sha = $env:GITHUB_SHA.Substring(0, 7)
           $extVersion = "0.0.0"
           if (Test-Path package/extension.yaml) {
             $line = Select-String -Path package/extension.yaml -Pattern '^Version:\s*(.+)$' | Select-Object -First 1
             if ($line) { $extVersion = $line.Matches.Groups[1].Value.Trim() }
           }
 
-          if ($env:GITHUB_REF -like 'refs/tags/v*') {
-            $tag = $env:GITHUB_REF_NAME
-            $name = "Release $tag"
-            $prerelease = "false"
-            $makeLatest = "true"
-          }
-          elseif ($env:GITHUB_EVENT_NAME -eq 'pull_request') {
-            $pr = $env:PR_NUMBER
-            $tag = "pr-$pr-$sha"
-            $name = "PR #$pr ($sha)"
-            $prerelease = "true"
-            $makeLatest = "false"
-          }
-          else {
-            # Branch push (main/master)
-            $branch = $env:GITHUB_REF_NAME
-            $tag = "build-$branch-$sha"
-            $name = "v$extVersion"
-            $prerelease = "true"
-            $makeLatest = "false"
-          }
-
-          # GitHub tag names cannot contain invalid chars
-          $tag = $tag -replace '[^A-Za-z0-9._-]', '-'
+          $tag = $env:GITHUB_REF_NAME
 
           "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-          "name=$name" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-          "prerelease=$prerelease" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-          "make_latest=$makeLatest" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "name=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           "ext_version=$extVersion" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-        env:
-          PR_NUMBER: ${{ github.event.pull_request.number }}
 
       - name: Create package
         shell: pwsh
@@ -154,8 +118,8 @@ jobs:
           tag_name: ${{ steps.meta.outputs.tag }}
           name: ${{ steps.meta.outputs.name }}
           draft: true
-          prerelease: ${{ steps.meta.outputs.prerelease == 'true' }}
-          make_latest: ${{ steps.meta.outputs.make_latest }}
+          prerelease: false
+          make_latest: true
           generate_release_notes: true
           files: |
             dist/SteamAccountSwitcher.pext
